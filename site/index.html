@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title data-i18n="meta.title">integration-patterns · how it works</title>
+<meta name="description" content="How idempotency, retry and atomic claims keep system-to-system integrations correct. Animated, step by step, in English and German." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./style.css" />
+<script>
+  // Before first paint: no theme flash, no language flash.
+  (function () {
+    var t = null, l = null;
+    try { t = localStorage.getItem("ip-theme"); l = localStorage.getItem("ip-lang"); } catch (e) {}
+    document.documentElement.dataset.theme =
+      t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    var browserIsGerman = (navigator.language || "en").toLowerCase().startsWith("de");
+    document.documentElement.lang = l || (browserIsGerman ? "de" : "en");
+  })();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="wordmark" href="#top">integration<span class="dim">-patterns</span></a>
+  <nav class="topnav">
+    <a href="https://github.com/ArsalanRC/integration-patterns" target="_blank" rel="noopener" data-i18n="nav.source">Source</a>
+    <a href="https://www.linkedin.com/in/muhammad-arsalan-khadim-b87550259/" target="_blank" rel="noopener" data-i18n="nav.linkedin">LinkedIn</a>
+    <button type="button" class="pill" id="lang-btn" data-i18n="nav.lang">Deutsch</button>
+    <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.4M12 19.2v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.4 12h2.4M19.2 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ============================================================ hero -->
+  <section class="hero">
+    <p class="kicker" data-i18n="hero.kicker">TypeScript · zero dependencies</p>
+    <h1 class="hero-title" data-i18n-html="hero.title">Two systems, one wire,<br/>and everything that goes wrong on it.</h1>
+    <p class="lede" data-i18n="hero.lede"></p>
+
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/ArsalanRC/integration-patterns" target="_blank" rel="noopener" data-i18n="hero.cta">Read the code</a>
+      <code class="install">npm i @arsalanrc/integration-patterns</code>
+    </div>
+
+    <!-- Ambient wire: the subject of the page, running underneath the title -->
+    <div class="wire" aria-hidden="true">
+      <span class="wire-line"></span>
+      <span class="packet p1"></span>
+      <span class="packet p2"></span>
+      <span class="packet p3"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================ problem -->
+  <section class="band">
+    <p class="eyebrow" data-i18n="problem.eyebrow"></p>
+    <h2 data-i18n="problem.title"></h2>
+    <p class="body" data-i18n="problem.body"></p>
+
+    <div class="split">
+      <figure class="card">
+        <div class="mini-scene">
+          <span class="node a">A</span>
+          <span class="track"><span class="dot fail-out"></span></span>
+          <span class="node b">B</span>
+        </div>
+        <figcaption>
+          <strong data-i18n="problem.lost"></strong>
+          <span data-i18n="problem.lostBody"></span>
+        </figcaption>
+      </figure>
+
+      <figure class="card">
+        <div class="mini-scene">
+          <span class="node a">A</span>
+          <span class="track"><span class="dot ok-out"></span><span class="dot fail-back"></span></span>
+          <span class="node b done">B</span>
+        </div>
+        <figcaption>
+          <strong data-i18n="problem.lostReply"></strong>
+          <span data-i18n="problem.lostReplyBody"></span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="caption" data-i18n="problem.caption"></p>
+  </section>
+
+  <!-- ============================================================ idempotency -->
+  <section class="band" id="idempotency">
+    <p class="eyebrow" data-i18n="idem.eyebrow"></p>
+    <h2 data-i18n="idem.title"></h2>
+    <p class="body" data-i18n="idem.lede"></p>
+
+    <div class="scene" data-scene="idem">
+      <div class="scene-head">
+        <button type="button" class="btn play" data-play data-i18n="idem.play">Run the scenario</button>
+      </div>
+
+      <div class="split">
+        <div class="lane lane-bad">
+          <p class="lane-title" data-i18n="idem.without"></p>
+          <div class="flow">
+            <span class="node a">sender</span>
+            <span class="track">
+              <span class="dot d1"></span>
+              <span class="dot d2"></span>
+            </span>
+            <span class="node b">handler</span>
+          </div>
+          <p class="counter"><span class="count" data-count>0</span> <span class="count-label">bookings</span></p>
+        </div>
+
+        <div class="lane lane-good">
+          <p class="lane-title" data-i18n="idem.with"></p>
+          <div class="flow">
+            <span class="node a">sender</span>
+            <span class="track">
+              <span class="dot d1"></span>
+              <span class="dot d2"></span>
+              <span class="shield" aria-hidden="true"></span>
+            </span>
+            <span class="node b">handler</span>
+          </div>
+          <p class="counter"><span class="count" data-count>0</span> <span class="count-label">bookings</span></p>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li data-step="1"><span data-i18n="idem.step1"></span></li>
+        <li data-step="2"><span data-i18n="idem.step2"></span></li>
+        <li data-step="3"><span data-i18n="idem.step3"></span></li>
+        <li data-step="4">
+          <span class="bad" data-i18n="idem.step4without"></span>
+          <span class="good" data-i18n="idem.step4with"></span>
+        </li>
+      </ol>
+    </div>
+
+    <aside class="note note-warn">
+      <strong data-i18n="idem.gotchaTitle"></strong>
+      <p data-i18n="idem.gotchaBody"></p>
+    </aside>
+  </section>
+
+  <!-- ============================================================ retry -->
+  <section class="band" id="retry">
+    <p class="eyebrow" data-i18n="retry.eyebrow"></p>
+    <h2 data-i18n="retry.title"></h2>
+    <p class="body" data-i18n="retry.lede"></p>
+
+    <div class="scene" data-scene="retry">
+      <div class="scene-head">
+        <button type="button" class="btn play" data-play data-i18n="retry.play">Run the scenario</button>
+      </div>
+
+      <div class="split">
+        <div class="lane lane-bad">
+          <p class="lane-title" data-i18n="retry.naive"></p>
+          <div class="herd" data-herd="fixed"></div>
+          <div class="axis"><span>0s</span><span>1s</span><span>2s</span></div>
+          <p class="lane-note" data-i18n="retry.naiveBody"></p>
+        </div>
+
+        <div class="lane lane-good">
+          <p class="lane-title" data-i18n="retry.jitter"></p>
+          <div class="herd" data-herd="jitter"></div>
+          <div class="axis"><span>0s</span><span>1s</span><span>2s</span></div>
+          <p class="lane-note" data-i18n="retry.jitterBody"></p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="note">
+      <strong data-i18n="retry.formula"></strong>
+      <pre class="code"><code>delay = random() * min(maxDelayMs, baseMs * 2**attempt)</code></pre>
+      <p data-i18n="retry.formulaBody"></p>
+    </aside>
+  </section>
+
+  <!-- ============================================================ atomicity -->
+  <section class="band" id="atomic">
+    <p class="eyebrow" data-i18n="atomic.eyebrow"></p>
+    <h2 data-i18n="atomic.title"></h2>
+    <p class="body" data-i18n="atomic.lede"></p>
+
+    <div class="scene" data-scene="atomic">
+      <div class="scene-head">
+        <button type="button" class="btn play" data-play data-i18n="atomic.play">Run the scenario</button>
+      </div>
+
+      <div class="split">
+        <div class="lane lane-bad">
+          <p class="lane-title mono" data-i18n="atomic.wrong"></p>
+          <div class="race">
+            <div class="worker w1"><span class="tag">worker 1</span><span class="verdict"></span></div>
+            <div class="db"><span class="db-label">idempotency_keys</span></div>
+            <div class="worker w2"><span class="tag">worker 2</span><span class="verdict"></span></div>
+          </div>
+          <p class="lane-note" data-i18n="atomic.wrongBody"></p>
+        </div>
+
+        <div class="lane lane-good">
+          <p class="lane-title mono" data-i18n="atomic.right"></p>
+          <div class="race">
+            <div class="worker w1"><span class="tag">worker 1</span><span class="verdict"></span></div>
+            <div class="db"><span class="db-label">idempotency_keys</span></div>
+            <div class="worker w2"><span class="tag">worker 2</span><span class="verdict"></span></div>
+          </div>
+          <p class="lane-note" data-i18n="atomic.rightBody"></p>
+        </div>
+      </div>
+    </div>
+
+    <p class="caption" data-i18n="atomic.note"></p>
+  </section>
+
+  <!-- ============================================================ status -->
+  <section class="band">
+    <p class="eyebrow" data-i18n="status.eyebrow"></p>
+    <h2 data-i18n="status.title"></h2>
+    <p class="body" data-i18n="status.body"></p>
+
+    <ul class="ledger">
+      <li class="is-done"><span data-i18n="status.p1"></span><em data-i18n="status.done"></em></li>
+      <li class="is-done"><span data-i18n="status.p2"></span><em data-i18n="status.done"></em></li>
+      <li><span data-i18n="status.p3"></span><em data-i18n="status.planned"></em></li>
+      <li><span data-i18n="status.p4"></span><em data-i18n="status.planned"></em></li>
+      <li><span data-i18n="status.p5"></span><em data-i18n="status.planned"></em></li>
+    </ul>
+
+    <p class="body dim-body" data-i18n="status.next"></p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span><span data-i18n="foot.built">Built by</span>
+    <a href="https://www.linkedin.com/in/muhammad-arsalan-khadim-b87550259/" target="_blank" rel="noopener">Arsalan Khadim</a></span>
+  <span class="sep">·</span>
+  <span data-i18n="foot.deps">Zero runtime dependencies</span>
+  <span class="sep">·</span>
+  <span>MIT</span>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

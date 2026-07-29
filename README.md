@@ -4,6 +4,10 @@ Reference implementations of the handful of patterns that decide whether a syste
 
 This is not a framework and it is not an HTTP client. It is the small, awkward logic that sits between two systems that were never designed to talk to each other, written out properly so it can be read, argued with, and copied.
 
+### [See it explained, step by step](https://arsalanrc.github.io/integration-patterns/)
+
+An animated walkthrough of each pattern: watch a duplicate webhook get absorbed, watch eight clients take down a recovering service and then not take it down, and watch the race condition that a `SELECT`-then-`INSERT` claim actually loses. English and German, light and dark.
+
 ```bash
 npm install @arsalanrc/integration-patterns
 ```
