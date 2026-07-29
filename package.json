@@ -1,0 +1,59 @@
+{
+  "name": "@arsalanrc/integration-patterns",
+  "version": "0.1.0",
+  "description": "Reference implementations of the patterns that keep system-to-system integrations correct: idempotency, retry with backoff and jitter. Zero dependencies, TypeScript.",
+  "keywords": [
+    "idempotency",
+    "retry",
+    "exponential-backoff",
+    "jitter",
+    "webhooks",
+    "integration",
+    "reliability",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Arsalan Khadim",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArsalanRC/integration-patterns.git"
+  },
+  "homepage": "https://github.com/ArsalanRC/integration-patterns#readme",
+  "bugs": {
+    "url": "https://github.com/ArsalanRC/integration-patterns/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema.sql",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
