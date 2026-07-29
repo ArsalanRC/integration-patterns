@@ -226,24 +226,18 @@ h2 {
   padding: 0.55rem 0.8rem;
 }
 
-/* The wire: ambient, and the only purely decorative thing on the page. It
-   earns its place by being the subject matter. */
+/* A rule under the hero, with a single marker at the origin. Static on purpose:
+   the animated scenes below are the ones making an argument, and ambient drift
+   up here would only compete with them. */
 .wire { position: relative; height: 2px; margin-top: 3.5rem; }
 .wire-line { position: absolute; inset: 0; background: var(--line); }
-.packet {
+.wire::before {
+  content: "";
   position: absolute;
-  top: -2px;
-  width: 26px; height: 6px;
+  left: 0; top: -2px;
+  width: 34px; height: 6px;
   border-radius: 3px;
   background: var(--flow);
-  opacity: 0.85;
-  animation: send 4.5s linear infinite;
-}
-.packet.p2 { animation-delay: 1.5s; background: var(--hold); }
-.packet.p3 { animation-delay: 3s; }
-@keyframes send {
-  from { left: -30px; }
-  to   { left: 100%; }
 }
 
 /* ------------------------------------------------------------------ cards */
