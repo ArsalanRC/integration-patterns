@@ -1,5 +1,7 @@
 # integration-patterns
 
+**English** · [Deutsch](./README.de.md)
+
 Reference implementations of the handful of patterns that decide whether a system-to-system integration survives contact with reality. TypeScript, **zero runtime dependencies**, fully tested.
 
 This is not a framework and it is not an HTTP client. It is the small, awkward logic that sits between two systems that were never designed to talk to each other, written out properly so it can be read, argued with, and copied.
