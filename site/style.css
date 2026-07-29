@@ -93,6 +93,9 @@ body {
 
 .topnav { display: flex; align-items: center; gap: 0.9rem; }
 .topnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.8rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -101,6 +104,17 @@ body {
   transition: color 0.15s;
 }
 .topnav a:hover, .topnav a:focus-visible { color: var(--flow); }
+
+/* Brand marks inherit the link colour, so they theme themselves and light up
+   with the label on hover rather than sitting there as static artwork. */
+.ico { width: 1rem; height: 1rem; flex: none; fill: currentColor; }
+
+/* On narrow screens the labels go and the marks carry the meaning. */
+@media (max-width: 680px) {
+  .topnav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .topnav a { gap: 0; }
+  .ico { width: 1.15rem; height: 1.15rem; }
+}
 
 .pill, .icon-btn {
   font-family: var(--sans);
