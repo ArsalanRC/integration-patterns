@@ -122,10 +122,10 @@ Am meisten reizt mich der Abgleich. Zwei Systeme, die beide überzeugt sind, rec
 ## Entwicklung
 
 ```bash
-npm install
-npm test          # 28 Tests
-npm run type-check
-npm run build
+pnpm install
+pnpm test          # 28 Tests
+pnpm run type-check
+pnpm run build
 ```
 
 ## Autor
