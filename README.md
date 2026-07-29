@@ -11,8 +11,13 @@ This is not a framework and it is not an HTTP client. It is the small, awkward l
 An animated walkthrough of each pattern: watch a duplicate webhook get absorbed, watch eight clients take down a recovering service and then not take it down, and watch the race condition that a `SELECT`-then-`INSERT` claim actually loses. English and German, light and dark.
 
 ```bash
-npm install @arsalanrc/integration-patterns
+pnpm add github:ArsalanRC/integration-patterns
 ```
+
+> Installed straight from the repository: the `prepare` script compiles it on install, so there is
+> no build step for you. **pnpm rather than npm** is deliberate. npm runs dependency `postinstall`
+> scripts by default, which is the main supply-chain attack vector in this ecosystem; pnpm blocks
+> them unless each one is named. Same registry, safer default.
 
 ## Why this exists
 
@@ -123,9 +128,9 @@ Reconciliation is the one I am most interested in getting right. Comparing two s
 
 ```bash
 pnpm install
-pnpm test          # 28 tests
-pnpm run type-check
-pnpm run build
+ppnpm test          # 28 tests
+ppnpm run type-check
+ppnpm run build
 ```
 
 ## Author
