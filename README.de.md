@@ -11,8 +11,14 @@ Kein Framework und kein HTTP-Client. Es ist die kleine, unbequeme Logik zwischen
 Ein animierter Durchgang durch jedes Muster: zusehen, wie ein doppelter Webhook abgefangen wird, wie acht Clients einen sich erholenden Dienst umwerfen und danach eben nicht mehr, und wie ein `SELECT`-dann-`INSERT`-Anspruch die Race Condition tatsächlich verliert. Englisch und Deutsch, hell und dunkel.
 
 ```bash
-npm install @arsalanrc/integration-patterns
+pnpm add github:ArsalanRC/integration-patterns
 ```
+
+> Direkt aus dem Repository installiert: Das `prepare`-Skript kompiliert beim Installieren, du
+> brauchst also keinen Build-Schritt. **pnpm statt npm** ist Absicht. npm führt `postinstall`-Skripte
+> von Abhängigkeiten standardmäßig aus, und genau das ist in diesem Ökosystem der wichtigste
+> Angriffsweg für Supply-Chain-Attacken. pnpm blockiert sie, solange sie nicht einzeln freigegeben
+> sind. Gleiche Registry, sicherere Voreinstellung.
 
 ## Warum es das gibt
 
@@ -123,9 +129,9 @@ Am meisten reizt mich der Abgleich. Zwei Systeme, die beide überzeugt sind, rec
 
 ```bash
 pnpm install
-pnpm test          # 28 Tests
-pnpm run type-check
-pnpm run build
+ppnpm test          # 28 Tests
+ppnpm run type-check
+ppnpm run build
 ```
 
 ## Autor
