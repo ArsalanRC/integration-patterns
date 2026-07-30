@@ -128,9 +128,9 @@ Reconciliation is the one I am most interested in getting right. Comparing two s
 
 ```bash
 pnpm install
-ppnpm test          # 28 tests
-ppnpm run type-check
-ppnpm run build
+pnpm test          # 28 tests
+pnpm run type-check
+pnpm run build
 ```
 
 ## Author
