@@ -129,9 +129,9 @@ Am meisten reizt mich der Abgleich. Zwei Systeme, die beide überzeugt sind, rec
 
 ```bash
 pnpm install
-ppnpm test          # 28 Tests
-ppnpm run type-check
-ppnpm run build
+pnpm test          # 28 Tests
+pnpm run type-check
+pnpm run build
 ```
 
 ## Autor
