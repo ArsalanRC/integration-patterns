@@ -4,11 +4,11 @@
 
 Reference implementations of the handful of patterns that decide whether a system-to-system integration survives contact with reality. TypeScript, **zero runtime dependencies**, fully tested.
 
-This is not a framework and it is not an HTTP client. It is the small, awkward logic that sits between two systems that were never designed to talk to each other, written out properly so it can be read, argued with, and copied.
+This is not a framework and it is not an HTTP client. It is the small, awkward logic that sits between two systems that were never built to talk to each other. Written out properly, so it can be read, argued with and copied.
 
 ### [See it explained, step by step](https://arsalanrc.github.io/integration-patterns/)
 
-An animated walkthrough of each pattern: watch a duplicate webhook get absorbed, watch eight clients take down a recovering service and then not take it down, and watch the race condition that a `SELECT`-then-`INSERT` claim actually loses. English and German, light and dark.
+An animated walkthrough of each pattern. Watch a duplicate webhook get absorbed. Watch eight clients take down a recovering service, then watch them not take it down. Watch the race that a `SELECT`-then-`INSERT` claim actually loses. English and German, light and dark.
 
 ```bash
 pnpm add github:ArsalanRC/integration-patterns
@@ -23,7 +23,7 @@ pnpm add github:ArsalanRC/integration-patterns
 
 Integrations fail in a narrow and very repetitive set of ways. A webhook is delivered twice. A carrier API times out *after* it created the label. A downstream system is down for ninety seconds and every client retries at the same instant, so it stays down. An ERP and a warehouse disagree about stock and nobody notices for a week.
 
-None of that is exotic. What makes it expensive is that each one gets solved ad hoc, slightly differently, in every service, usually under time pressure and usually after it has already cost someone a shipment.
+None of that is exotic. What makes it expensive is that each one gets solved ad hoc, slightly differently, in every service. Usually under time pressure, and usually after it has already cost someone a shipment.
 
 Each pattern here documents **the failure it prevents** and, just as important, **the way people get it wrong**. The code is short. The reasoning is the point.
 
@@ -113,7 +113,7 @@ await withDeadLetter(
 
 The original error always reaches the caller. This wrapper decides nothing about whether a failure is fatal, because that belongs with whoever knows what the message is.
 
-**The entry stores why, not just what.** Anyone opening this queue is asking why it failed, and a payload on its own makes them reproduce the failure to find out. The error class, its message, the stack, the attempt count and both timestamps are recorded with it.
+**The entry stores why, not just what.** Anyone opening this queue is asking why it failed. A payload on its own makes them reproduce the failure to find out. The error class, its message, the stack, the attempt count and both timestamps are recorded with it.
 
 **Replay is one at a time and only when asked.** Nothing re-runs on a timer.
 
@@ -121,9 +121,9 @@ The original error always reaches the caller. This wrapper decides nothing about
 await replayDeadLetter(store, id, async (entry) => deliver(entry.payload));
 ```
 
-Replaying the queue in bulk after an outage replays the outage: the entries are there precisely because something was broken, and if it still is you have turned one incident into a stampede. Read the cause, fix the thing, replay the entry. A failed replay leaves the entry exactly where it was, so nothing is lost by trying.
+Replaying the queue in bulk after an outage replays the outage. The entries are there precisely because something broke. If it is still broken, you have turned one incident into a stampede. Read the cause, fix the thing, replay the entry. A failed replay leaves the entry exactly where it was, so nothing is lost by trying.
 
-**A dead letter that cannot be written is the worst case in this library.** If the store throws, the message was not delivered and was not recorded, so it is nowhere. Swallowing that, or letting it replace the original error, is how a message disappears with nobody the wiser. It raises `DeadLetterWriteError` instead, carrying the delivery failure as `cause` and the store failure as `writeCause`. The second is the one to page on: the first is an application problem, this is a lost message.
+**A dead letter that cannot be written is the worst case in this library.** If the store throws, the message was not delivered and not recorded. It is nowhere. Swallowing that, or letting it replace the original error, is how a message disappears with nobody the wiser. It raises `DeadLetterWriteError` instead, carrying the delivery failure as `cause` and the store failure as `writeCause`. The second is the one to page on: the first is an application problem, this is a lost message.
 
 ## Design
 
@@ -147,7 +147,7 @@ Built in the open, one pattern at a time, each with its reasoning written down.
 | Reconciliation, drift detection between two systems | Planned |
 | Circuit breaker | Planned |
 
-Reconciliation is the one I am most interested in getting right. Comparing two systems that both believe they are correct, then deciding what to do about the difference, is the problem that eats the most time in practice and the one that generic tooling covers least well.
+Reconciliation is the one I am most interested in getting right. Two systems both believe they are correct. Deciding what to do about the difference is the problem that eats the most time in practice, and the one generic tooling covers least well.
 
 ## Development
 
