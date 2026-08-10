@@ -100,6 +100,31 @@ Two smaller details that matter in production:
 - **No sleep after the final attempt.** A trailing wait delays the caller's failure for no benefit.
 - **The deadline is checked against the wait you are about to take**, not just time already spent. Sleeping past your own deadline and noticing afterwards wastes the exact budget the deadline exists to protect.
 
+## Dead-letter queue
+
+Retry handles the failures that pass on their own. A malformed payload, a schema the consumer no longer understands, an account deleted between the send and the delivery: none of those get better on the fourth attempt. Retrying them forever is how a queue fills up and how the one real incident ends up buried under a million copies of the same error.
+
+```ts
+await withDeadLetter(
+  () => retry(() => deliver(msg), { attempts: 5, isRetryable: isRetryableHttpError }),
+  { store, payload: msg, key: msg.id, attempts: 5 },
+);
+```
+
+The original error always reaches the caller. This wrapper decides nothing about whether a failure is fatal, because that belongs with whoever knows what the message is.
+
+**The entry stores why, not just what.** Anyone opening this queue is asking why it failed, and a payload on its own makes them reproduce the failure to find out. The error class, its message, the stack, the attempt count and both timestamps are recorded with it.
+
+**Replay is one at a time and only when asked.** Nothing re-runs on a timer.
+
+```ts
+await replayDeadLetter(store, id, async (entry) => deliver(entry.payload));
+```
+
+Replaying the queue in bulk after an outage replays the outage: the entries are there precisely because something was broken, and if it still is you have turned one incident into a stampede. Read the cause, fix the thing, replay the entry. A failed replay leaves the entry exactly where it was, so nothing is lost by trying.
+
+**A dead letter that cannot be written is the worst case in this library.** If the store throws, the message was not delivered and was not recorded, so it is nowhere. Swallowing that, or letting it replace the original error, is how a message disappears with nobody the wiser. It raises `DeadLetterWriteError` instead, carrying the delivery failure as `cause` and the store failure as `writeCause`. The second is the one to page on: the first is an application problem, this is a lost message.
+
 ## Design
 
 **Zero runtime dependencies.** This code sits on the path of every message an integration handles. It should not drag a tree of transitive packages onto that path.
@@ -118,7 +143,7 @@ Built in the open, one pattern at a time, each with its reasoning written down.
 |---|---|
 | Idempotency | Done |
 | Retry, backoff, jitter | Done |
-| Dead-letter queue | Planned |
+| Dead-letter queue | Done |
 | Reconciliation, drift detection between two systems | Planned |
 | Circuit breaker | Planned |
 
@@ -128,7 +153,7 @@ Reconciliation is the one I am most interested in getting right. Comparing two s
 
 ```bash
 pnpm install
-pnpm test          # 28 tests
+pnpm test          # 41 tests
 pnpm run type-check
 pnpm run build
 ```

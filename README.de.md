@@ -101,6 +101,31 @@ Zwei kleinere Details, die in Produktion zählen:
 - **Kein Schlafen nach dem letzten Versuch.** Eine abschließende Wartezeit verzögert den Fehlschlag des Aufrufers ohne jeden Nutzen.
 - **Die Deadline wird gegen die Wartezeit geprüft, die gleich ansteht**, nicht nur gegen die bereits verbrauchte Zeit. Über die eigene Deadline hinwegzuschlafen und es erst danach zu merken, verschwendet genau das Budget, das die Deadline schützen soll.
 
+## Dead-Letter-Queue
+
+Retry deckt die Fehler ab, die von selbst vorbeigehen. Ein kaputtes Payload, ein Schema, das der Consumer nicht mehr kennt, ein Konto, das zwischen Senden und Zustellen gelöscht wurde: Beim vierten Versuch wird nichts davon besser. Solche Nachrichten endlos zu wiederholen ist der Weg, wie eine Queue vollläuft und wie der eine echte Vorfall unter einer Million Kopien desselben Fehlers verschwindet.
+
+```ts
+await withDeadLetter(
+  () => retry(() => deliver(msg), { attempts: 5, isRetryable: isRetryableHttpError }),
+  { store, payload: msg, key: msg.id, attempts: 5 },
+);
+```
+
+Der ursprüngliche Fehler erreicht immer den Aufrufer. Dieser Wrapper entscheidet nichts darüber, ob ein Fehlschlag endgültig ist, denn das gehört zu dem, der weiß, was die Nachricht ist.
+
+**Der Eintrag speichert das Warum, nicht nur das Was.** Wer diese Queue öffnet, will wissen, woran es lag, und ein Payload allein zwingt ihn, den Fehler erst nachzustellen. Fehlerklasse, Meldung, Stack, Anzahl der Versuche und beide Zeitstempel liegen dabei.
+
+**Replay geht einzeln und nur auf Zuruf.** Nichts läuft auf einem Timer erneut.
+
+```ts
+await replayDeadLetter(store, id, async (entry) => deliver(entry.payload));
+```
+
+Die Queue nach einem Ausfall am Stück zu wiederholen, wiederholt den Ausfall: Die Einträge liegen ja gerade deshalb dort, weil etwas kaputt war, und ist es das noch, wird aus einem Vorfall ein Ansturm. Ursache lesen, Sache reparieren, Eintrag wiederholen. Ein fehlgeschlagener Replay lässt den Eintrag genau dort, wo er war, ein Versuch kostet also nichts.
+
+**Ein Dead Letter, das nicht geschrieben werden kann, ist der schlimmste Fall dieser Bibliothek.** Wirft der Store, dann wurde die Nachricht weder zugestellt noch festgehalten, sie ist also nirgends. Das zu schlucken, oder den ursprünglichen Fehler dadurch ersetzen zu lassen, ist der Weg, auf dem eine Nachricht verschwindet, ohne dass es jemand merkt. Stattdessen kommt `DeadLetterWriteError`, mit dem Zustellfehler als `cause` und dem Store-Fehler als `writeCause`. Auf den zweiten gehört ein Alarm: Der erste ist ein Anwendungsproblem, das hier ist eine verlorene Nachricht.
+
 ## Entwurf
 
 **Keine Laufzeit-Abhängigkeiten.** Dieser Code liegt im Pfad jeder Nachricht, die eine Integration verarbeitet. Er sollte keinen Baum transitiver Pakete in diesen Pfad ziehen.
@@ -119,7 +144,7 @@ Offen entwickelt, Muster für Muster, jedes mit ausgeschriebener Begründung.
 |---|---|
 | Idempotenz | Fertig |
 | Retry, Backoff, Jitter | Fertig |
-| Dead-Letter-Queue | Geplant |
+| Dead-Letter-Queue | Fertig |
 | Abgleich, Drifterkennung zwischen zwei Systemen | Geplant |
 | Circuit Breaker | Geplant |
 
@@ -129,7 +154,7 @@ Am meisten reizt mich der Abgleich. Zwei Systeme, die beide überzeugt sind, rec
 
 ```bash
 pnpm install
-pnpm test          # 28 Tests
+pnpm test          # 41 Tests
 pnpm run type-check
 pnpm run build
 ```

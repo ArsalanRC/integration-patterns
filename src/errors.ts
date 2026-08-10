@@ -41,6 +41,30 @@ export class RetryExhaustedError extends IntegrationError {
   }
 }
 
+/**
+ * Delivery failed AND recording that failure failed.
+ *
+ * The message is now in neither place: not delivered, and with no dead letter
+ * to find it in later. That is strictly worse than the original failure, so it
+ * gets its own type rather than being folded into it, and it carries both
+ * causes because either one alone is misleading.
+ *
+ * `cause` is the delivery failure, so a `catch` that already branches on that
+ * keeps working. `writeCause` is the store failure, and it is the one worth
+ * paging on: the first is an application problem, this is a lost message.
+ */
+export class DeadLetterWriteError extends IntegrationError {
+  constructor(
+    cause: unknown,
+    readonly writeCause: unknown
+  ) {
+    super(
+      "Delivery failed and the dead letter could not be written, so the message is nowhere",
+      { cause }
+    );
+  }
+}
+
 /** The caller's deadline passed, or their AbortSignal fired, mid-retry. */
 export class RetryAbortedError extends IntegrationError {
   constructor(
