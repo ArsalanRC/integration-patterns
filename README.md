@@ -158,6 +158,20 @@ pnpm run type-check
 pnpm run build
 ```
 
+### Backoff strategies
+
+| Strategy | Delay | When to pick it |
+|---|---|---|
+| `full` (default) | anywhere in `[0, window)` | Almost always. It spreads clients across the whole window, which is what actually stops them returning together |
+| `equal` | `window/2` plus anywhere in `[0, window/2)` | When a retry is expensive and must never come back almost instantly. Keeps a floor under the delay and still spreads half a window |
+| `none` | exactly `window` | Tests and demos, where reproducible timing matters. Never against a shared service: every client that failed together returns together |
+
+`attempts` limits how many times you try. `deadlineMs` limits how long you are
+willing to wait in total. They answer different questions, and a call that
+matters usually wants both: attempts stops a fast-failing dependency spinning,
+the deadline stops a slow one holding your request open past the point anybody
+is still waiting for it.
+
 ## Author
 
 Arsalan Khadim · [LinkedIn](https://www.linkedin.com/in/muhammad-arsalan-khadim-b87550259/) · [GitHub](https://github.com/ArsalanRC)

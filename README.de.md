@@ -159,6 +159,19 @@ pnpm run type-check
 pnpm run build
 ```
 
+### Backoff-Strategien
+
+| Strategie | Wartezeit | Wann | 
+|---|---|---|
+| `full` (Vorgabe) | irgendwo in `[0, window)` | Fast immer. Verteilt die Clients über das ganze Fenster, und genau das verhindert, dass sie gemeinsam zurückkommen |
+| `equal` | `window/2` plus irgendwo in `[0, window/2)` | Wenn ein Retry teuer ist und nie sofort zurückkommen darf. Hält eine Untergrenze und verteilt trotzdem ein halbes Fenster |
+| `none` | genau `window` | Tests und Demos, wo reproduzierbares Timing zählt. Nie gegen einen geteilten Dienst: Wer zusammen gescheitert ist, kommt zusammen zurück |
+
+`attempts` begrenzt, wie oft versucht wird. `deadlineMs` begrenzt, wie lange
+insgesamt gewartet wird. Das sind zwei verschiedene Fragen, und ein wichtiger
+Aufruf will meist beides: `attempts` stoppt eine schnell scheiternde
+Abhängigkeit, die Deadline stoppt eine langsame, bevor niemand mehr wartet.
+
 ## Autor
 
 Arsalan Khadim · [LinkedIn](https://www.linkedin.com/in/muhammad-arsalan-khadim-b87550259/) · [GitHub](https://github.com/ArsalanRC)

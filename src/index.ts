@@ -18,6 +18,7 @@ export { withIdempotency } from "./idempotency.js";
 
 export type { RetryOptions } from "./retry.js";
 export { retry, backoffDelay, isRetryableHttpError } from "./retry.js";
+export type { JitterStrategy } from "./retry.js";
 
 export type {
   DeadLetter,
