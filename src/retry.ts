@@ -39,7 +39,40 @@ export interface RetryOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Injectable, so jitter can be made deterministic in tests. */
   random?: () => number;
+  /**
+   * Injectable clock, so the deadline can be tested without real waiting.
+   *
+   * `deadlineMs` existed before this did, and was effectively untestable: the
+   * only way to observe it was to set a small budget and actually wait, which
+   * is exactly the kind of slow, flaky test that gets deleted six months later.
+   * A budget nobody can test is a budget nobody should trust.
+   */
+  now?: () => number;
+  /**
+   * How the exponential window is turned into an actual delay. Default
+   * `"full"`, which is what every existing caller already gets.
+   */
+  strategy?: JitterStrategy;
 }
+
+/**
+ * The three ways to jitter a backoff, and they are not interchangeable.
+ *
+ * `"full"` picks uniformly from the whole window. It decorrelates clients best
+ * and is the default for that reason, but any individual retry can come back
+ * almost immediately, which is wrong when the call itself is expensive.
+ *
+ * `"equal"` waits half the window and then picks from the other half, so a
+ * retry never arrives sooner than half the exponential. That is the entire
+ * reason it exists: it keeps a floor under the delay while still spreading the
+ * herd across half a window.
+ *
+ * `"none"` is the plain exponential. It is here so a caller can be explicit
+ * about wanting reproducible timing, in a test or a demo. Do not run it in
+ * production against a shared service: every client that failed together
+ * returns together, which is the thundering herd the jitter exists to prevent.
+ */
+export type JitterStrategy = "full" | "equal" | "none";
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -54,10 +87,26 @@ export function backoffDelay(
   attempt: number,
   baseMs: number,
   maxDelayMs: number,
-  random: () => number
+  random: () => number,
+  strategy: JitterStrategy = "full"
 ): number {
+  // Clamped before the jitter is applied, so the ceiling means what it says.
+  // `2 ** attempt` overflows to Infinity somewhere past attempt 1024, and
+  // Math.min pins it to maxDelayMs rather than letting Infinity through into
+  // a setTimeout that would then fire immediately.
   const window = Math.min(maxDelayMs, baseMs * 2 ** attempt);
-  return Math.floor(random() * window);
+
+  switch (strategy) {
+    case "none":
+      return Math.floor(window);
+    case "equal": {
+      const half = window / 2;
+      return Math.floor(half + random() * half);
+    }
+    case "full":
+    default:
+      return Math.floor(random() * window);
+  }
 }
 
 /** Run `fn`, retrying while `isRetryable` says so and budget remains. */
@@ -75,11 +124,13 @@ export async function retry<T>(
     onRetry,
     sleep = defaultSleep,
     random = Math.random,
+    now = Date.now,
+    strategy = "full",
   } = options;
 
   if (attempts < 1) throw new TypeError("attempts must be at least 1");
 
-  const startedAt = Date.now();
+  const startedAt = now();
   let lastError: unknown;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
@@ -95,12 +146,17 @@ export async function retry<T>(
       const isLast = attempt === attempts - 1;
       if (isLast || !isRetryable(error, attempt)) break;
 
-      const delayMs = backoffDelay(attempt, baseMs, maxDelayMs, random);
+      const delayMs = backoffDelay(attempt, baseMs, maxDelayMs, random, strategy);
 
       // Check the deadline against the wait we are about to take, not just the
       // time already spent. Sleeping past your own deadline and only noticing
       // afterwards wastes the very budget the deadline exists to protect.
-      if (deadlineMs !== undefined && Date.now() - startedAt + delayMs >= deadlineMs) {
+      // Stop rather than shorten the sleep to land exactly on the deadline.
+      // Shortening buys one more attempt that starts with almost no budget
+      // left, so it usually fails on the clock mid-flight and the caller waits
+      // the full budget to learn nothing new. Stopping returns the real error
+      // sooner, and the real error is what the caller actually wants.
+      if (deadlineMs !== undefined && now() - startedAt + delayMs >= deadlineMs) {
         throw new RetryAbortedError(attempt + 1, "deadline reached", { cause: error });
       }
 
