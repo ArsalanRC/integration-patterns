@@ -25,6 +25,21 @@
   --glow:     rgba(107, 197, 168, 0.07);
   --shadow:   rgba(0, 0, 0, 0.35);
 
+  /* Glass. Three parts, and it reads as flat grey paint if any one is missing:
+     a translucent fill, a blur that keeps saturation so the field behind stays
+     coloured rather than washing out, and a hairline of light along the top
+     edge where a real pane would catch it.
+
+     Opacity is the readability dial rather than a style choice. Below about
+     55% the body copy starts fighting whatever is behind it.
+
+     A blur over a flat colour returns the flat colour, so `body` owes the
+     panels a field with structure in it. See the field block below. */
+  --glass:      color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-thin: color-mix(in srgb, var(--surface) 55%, transparent);
+  --glass-blur: saturate(180%) blur(20px);
+  --glass-edge: rgba(255, 255, 255, 0.07);
+
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --r: 5px;
@@ -47,6 +62,12 @@
 
   --glow:     rgba(23, 128, 95, 0.06);
   --shadow:   rgba(30, 34, 55, 0.12);
+
+  /* Daylight needs a denser pane. The field behind is brighter than the panel
+     rather than darker, so a thin fill lets it read straight through the text. */
+  --glass:      color-mix(in srgb, var(--surface) 68%, transparent);
+  --glass-thin: color-mix(in srgb, var(--surface) 50%, transparent);
+  --glass-edge: rgba(255, 255, 255, 0.6);
 }
 
 * { box-sizing: border-box; }
@@ -54,15 +75,54 @@
 
 html { scroll-behavior: smooth; }
 
+/* The field the glass panels blur.
+
+   A blur over a flat colour gives back the flat colour, so glass on a plain
+   background is an expensive way to draw nothing. The panels need structure
+   behind them, and on a page about signals crossing a wire the honest
+   structure is the wire: fine horizontal rules at 24px, which is the lane
+   pitch used by the scenes, plus a jade pool where the healthy path runs and
+   an ochre one where things wait.
+
+   Horizontal only, unlike the pg-outbox grid. This page is about sequence
+   along a line rather than position on a plan, and a square grid would say
+   the wrong thing about it.
+
+   `background-attachment: fixed` holds the field still while the page scrolls
+   over it, which is what makes the panels read as sitting on it.
+
+   Painted on `body` rather than a fixed `::before` at `z-index: -1`. That
+   pattern needs the whole ancestor chain free of stacking contexts, and the
+   first `opacity` or `transform` added above it swallows the layer silently.
+   This page animates opacity in several places, so that trap is live here. */
 body {
   margin: 0;
   background: var(--ground);
-  background-image: radial-gradient(ellipse 70% 40% at 50% -5%, var(--glow), transparent 70%);
+  background-image:
+    radial-gradient(ellipse 62% 45% at 18% -5%, color-mix(in srgb, var(--flow) 13%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 20%, color-mix(in srgb, var(--hold) 9%, transparent), transparent 72%),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 23px,
+      color-mix(in srgb, var(--line) 26%, transparent) 23px 24px
+    );
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(ellipse 62% 45% at 18% -5%, color-mix(in srgb, var(--flow) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 20%, color-mix(in srgb, var(--hold) 8%, transparent), transparent 72%),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 23px,
+      color-mix(in srgb, var(--line) 34%, transparent) 23px 24px
+    );
 }
 
 /* ------------------------------------------------------------------ header */
@@ -76,9 +136,11 @@ body {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem clamp(1rem, 4vw, 2.5rem);
-  background: color-mix(in srgb, var(--ground) 88%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--ground) 72%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
 }
 
 .wordmark {
@@ -116,10 +178,12 @@ body {
   .ico { width: 1.15rem; height: 1.15rem; }
 }
 
+/* In the topbar, which already blurs. Fill only, no second blur. */
 .pill, .icon-btn {
   font-family: var(--sans);
   color: var(--dim);
-  background: transparent;
+  background: var(--glass-thin);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
   border: 1px solid var(--line);
   border-radius: 999px;
   cursor: pointer;
@@ -220,7 +284,10 @@ h2 {
   font-family: var(--mono);
   font-size: 0.78rem;
   color: var(--dim);
-  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
   border: 1px solid var(--line);
   border-radius: var(--r);
   padding: 0.55rem 0.8rem;
@@ -249,10 +316,13 @@ h2 {
 }
 
 .card, .lane {
-  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--line);
   border-radius: var(--r);
   padding: 1.2rem;
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 18px 40px -30px var(--shadow);
 }
 .card { margin: 0; }
 .card figcaption { display: grid; gap: 0.25rem; margin-top: 1rem; }
@@ -274,7 +344,10 @@ h2 {
   letter-spacing: 0.04em;
   padding: 0.4rem 0.55rem;
   color: var(--dim);
-  background: var(--surface-2);
+  /* Inside a lane, which already blurs. A backdrop-filter within a
+     backdrop-filter samples the parent pane rather than the page and comes out
+     muddy, so every nested surface on this page takes a fill and no blur. */
+  background: color-mix(in srgb, var(--surface-2) 62%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--r);
   white-space: nowrap;
@@ -429,7 +502,7 @@ h2 {
 .herd {
   position: relative;
   height: 5.5rem;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 62%, transparent);
   border-radius: var(--r);
   overflow: hidden;
 }
@@ -472,7 +545,7 @@ h2 {
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.55rem 0.7rem;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 62%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--r);
   font-family: var(--mono);
@@ -492,19 +565,23 @@ h2 {
 .note {
   margin-top: 1.6rem;
   padding: 1.1rem 1.2rem;
-  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--line);
   border-left: 3px solid var(--flow);
   border-radius: var(--r);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 18px 40px -30px var(--shadow);
 }
 .note-warn { border-left-color: var(--hold); }
 .note strong { display: block; margin-bottom: 0.5rem; font-size: 0.95rem; }
 .note p { margin: 0; font-size: 0.9rem; color: var(--dim); max-width: 62ch; }
 
+/* Sits inside cards and notes, so no blur of its own. */
 .code {
   margin: 0.7rem 0;
   padding: 0.7rem 0.85rem;
-  background: var(--ground);
+  background: color-mix(in srgb, var(--ground) 62%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--r);
   overflow-x: auto;
@@ -553,6 +630,28 @@ h2 {
 /* ------------------------------------------------------------------ a11y */
 
 :focus-visible { outline: 2px solid var(--flow); outline-offset: 2px; }
+
+/* Glass is a readability cost somebody may have already told their machine
+   they cannot pay. macOS "Reduce transparency" and its Windows equivalent both
+   report here, and the honest response is to stop rather than to blur a little
+   less: every panel goes solid, every blur comes off, the field goes. Nothing
+   moves and nothing reflows, because the fills are the same colours at full
+   strength. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass:      var(--surface);
+    --glass-thin: var(--surface);
+    --glass-edge: transparent;
+  }
+  .topbar, .card, .lane, .note, .install, .code, .pill, .icon-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .topbar { background: var(--ground); }
+  .code { background: var(--ground); }
+  .node, .herd, .worker, .db { background: var(--surface-2); }
+  body { background-image: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
