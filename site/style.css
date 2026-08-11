@@ -562,19 +562,33 @@ h2 {
 
 /* ------------------------------------------------------------------ notes */
 
+/* No one-sided accent bar. A 3px stripe down the left edge is a stock
+   admonition from every documentation theme, and on a page whose whole
+   vocabulary is jade for flow and coral for failure it also spends a colour
+   without saying anything with it.
+
+   The kind is carried the way the lanes already carry it: the border is tinted
+   all the way round, and the heading takes the colour. That is one rule for
+   the page rather than two, and it survives a glass panel, where a hard stripe
+   against a blurred edge reads as a rendering fault. */
 .note {
   margin-top: 1.6rem;
   padding: 1.1rem 1.2rem;
   background: var(--glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--flow);
+  border: 1px solid color-mix(in srgb, var(--flow) 35%, var(--line));
   border-radius: var(--r);
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 18px 40px -30px var(--shadow);
 }
-.note-warn { border-left-color: var(--hold); }
-.note strong { display: block; margin-bottom: 0.5rem; font-size: 0.95rem; }
+.note strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--flow);
+}
+.note-warn { border-color: color-mix(in srgb, var(--hold) 35%, var(--line)); }
+.note-warn strong { color: var(--hold); }
 .note p { margin: 0; font-size: 0.9rem; color: var(--dim); max-width: 62ch; }
 
 /* Sits inside cards and notes, so no blur of its own. */
